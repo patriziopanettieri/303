@@ -1,9 +1,11 @@
+
 name: Build Android APK
 
 on:
   workflow_dispatch:
   push:
-    branches: [ main ]
+    branches:
+      - main
 
 permissions:
   contents: read
@@ -11,34 +13,59 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
 
-      - name: Extract Android project
+    steps:
+      - name: Scarica il progetto
+        uses: actions/checkout@v4
+
+      - name: Estrai archivio Android
         run: |
-          mkdir buildsrc
+          mkdir -p buildsrc
           unzip -o *.zip -d buildsrc
 
-      - uses: actions/setup-java@v4
+      - name: Configura Java
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - uses: gradle/actions/setup-gradle@v4
+      - name: Configura Gradle
+        uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
 
-      - uses: android-actions/setup-android@v3
+      - name: Accetta licenze Android
+        run: yes | sdkmanager --licenses || true
 
-      - name: Install Android SDK
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Configura Android SDK
+        uses: android-actions/setup-android@v3
 
-      - name: Build APK
-        working-directory: buildsrc
-        run: gradle assembleDebug
+      - name: Installa Android SDK
+        run: |
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Upload APK
+      - name: Compila APK
+        run: |
+          PROJECT_DIR=$(find buildsrc -name settings.gradle -o -name settings.gradle.kts | head -n 1 | xargs dirname)
+          if [ -z "$PROJECT_DIR" ]; then
+            echo "Progetto Gradle non trovato nell'archivio ZIP"
+            exit 1
+          fi
+          cd "$PROJECT_DIR"
+          gradle assembleDebug
+
+      - name: Prepara APK
+        run: |
+          APK=$(find buildsrc -path "*/build/outputs/apk/debug/*.apk" | head -n 1)
+          if [ -z "$APK" ]; then
+            echo "APK non trovato"
+            exit 1
+          fi
+          mkdir -p risultato
+          cp "$APK" risultato/ProspettoServizio2027.apk
+
+      - name: Pubblica APK
         uses: actions/upload-artifact@v4
         with:
           name: ProspettoServizio2027-APK
-          path: buildsrc/app/build/outputs/apk/debug/app-debug.apk
+          path: risultato/ProspettoServizio2027.apk
