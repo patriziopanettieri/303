@@ -1,0 +1,28 @@
+AUDIT PROSPETTO SERVIZIO - NOTE DI VERIFICA
+
+Correzioni applicate nell'app:
+1. Riporto ore progressivo: saldo finale = saldo iniziale del mese + ore lavorate - ore dovute.
+2. REC. ORE: consuma la quota ordinaria del giorno (8h lun-gio, 4h ven, 0 sab-dom) anche in presenza accidentale del segno +/-.
+3. Il PDF distingue saldo iniziale del mese (riquadro alto) e saldo finale (riepilogo basso).
+4. Il saldo finale del mese diventa il riporto iniziale del mese successivo.
+5. Le ore maturate precedenti accettano valori come 14, 14:00 e hh:mm.
+
+Anomalie rilevate nel file Excel originale:
+- In tutti i 12 fogli mensili, la formula P41 somma P10:P37 e quindi esclude i giorni 29, 30 e 31. L'app calcola il totale festività su tutti i giorni del mese.
+- Nel foglio LIST MOVIMENT, G17 (giorni tirocinio di novembre) richiama OTT.!G41 invece di NOV.!G41. Il riepilogo annuale dell'app calcola i mesi direttamente e non eredita questo riferimento errato.
+- Le date del foglio FESTIVITA originale sono riferite al 2026; l'app usa il calendario 2027 e mantiene San Andrea (30 novembre) come festività locale indicata dall'utente.
+- Il file Excel originale contiene formule mensili con riferimenti concatenati tra i mesi; nell'app il riporto è calcolato progressivamente dai dati giornalieri, evitando di riaggiungere il valore iniziale ogni mese.
+
+Casi di prova previsti:
+- Riporto iniziale 14:00 + REC. ORE di lunedì senza orari = saldo finale 6:00.
+- Febbraio deve iniziare da 6:00, non da 14:00.
+- REC. ORE di venerdì senza orari = riduzione di 4:00.
+- REC. ORE sabato/domenica = nessuna riduzione della quota ordinaria (dovuto 0).
+- REC. FEST. in un giorno feriale: ore lavorate pari alla quota dovuta e riduzione di una festività, senza alterare il saldo ore.
+- Turno 08:00-16:00 = 8:00; turno 18:00-02:00 = 8:00.
+- AULA/ESAME/CORSO/ATT. DA ISTRUT. oltre 8 ore: detrazione di 30 minuti come da formula M del foglio.
+
+- Il riepilogo economico annuale dell'app in una versione precedente moltiplicava le giornate per le quote lorde. Ora applica le aliquote del foglio LIST MOVIMENT per competenza e tirocinio (24,20% + 8,50% + 9,15% + 33%) e il valore netto forfettario fisso del modello (€ 20,26/giorno).
+- Nel foglio FdV originale, le formule della durata (colonna B) sono presenti solo fino alla riga 25, mentre il prospetto arriva alla riga 36. L'app calcola la durata per ogni foglio viaggio registrato, senza quel limite.
+
+- REC. ORE ora forza sempre ore lavorate = 0, cancella gli orari eventualmente presenti in vecchi record e nasconde i campi orario nell'editor. Il dovuto ordinario continua a essere addebitato per scalare il saldo ore.
