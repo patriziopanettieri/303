@@ -38,11 +38,11 @@ jobs:
         uses: android-actions/setup-android@v4
         with:
           accept-android-sdk-licenses: true
-          log-accepted-android-sdk-licenses: false
-          packages: |
-            platform-tools
-            platforms;android-35
-            build-tools;35.0.0
+
+      - name: Installa pacchetti Android
+        run: |
+          yes | sdkmanager --licenses || true
+          sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Prepara Gradle
         working-directory: buildsrc
@@ -58,4 +58,3 @@ jobs:
           name: ProspettoServizio2027-APK
           path: buildsrc/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
-
