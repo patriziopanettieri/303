@@ -24,7 +24,7 @@ jobs:
           unzip -o *.zip -d buildsrc
 
       - name: Configura Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -34,38 +34,28 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Accetta licenze Android
-        run: yes | sdkmanager --licenses || true
-
       - name: Configura Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          accept-android-sdk-licenses: true
+          log-accepted-android-sdk-licenses: false
+          packages: |
+            platform-tools
+            platforms;android-35
+            build-tools;35.0.0
 
-      - name: Installa Android SDK
-        run: |
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Prepara Gradle
+        working-directory: buildsrc
+        run: chmod +x gradlew
 
-      - name: Compila APK
-        run: |
-          PROJECT_DIR=$(find buildsrc -name settings.gradle -o -name settings.gradle.kts | head -n 1 | xargs dirname)
-          if [ -z "$PROJECT_DIR" ]; then
-            echo "Progetto Gradle non trovato nell'archivio ZIP"
-            exit 1
-          fi
-          cd "$PROJECT_DIR"
-          gradle assembleDebug
+      - name: Crea APK
+        working-directory: buildsrc
+        run: ./gradlew assembleDebug
 
-      - name: Prepara APK
-        run: |
-          APK=$(find buildsrc -path "*/build/outputs/apk/debug/*.apk" | head -n 1)
-          if [ -z "$APK" ]; then
-            echo "APK non trovato"
-            exit 1
-          fi
-          mkdir -p risultato
-          cp "$APK" risultato/ProspettoServizio2027.apk
-
-      - name: Pubblica APK
+      - name: Carica APK
         uses: actions/upload-artifact@v4
         with:
           name: ProspettoServizio2027-APK
-          path: risultato/ProspettoServizio2027.apk
+          path: buildsrc/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
