@@ -112,7 +112,7 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:16px}
 <h3>Secondo intervallo</h3><div class="fields"><div><label>Entrata</label><input id="in2" type="text" inputmode="numeric" autocomplete="off" placeholder="HH:MM" maxlength="5" class="time-input"></div><div><label>Uscita</label><input id="out2" type="text" inputmode="numeric" autocomplete="off" placeholder="HH:MM" maxlength="5" class="time-input"></div></div></div>
 <div class="fields"><div><label>Ore giornaliere calcolate</label><input id="computedHours" readonly></div><div><label>Nota</label><input id="note" maxlength="120"></div></div>
 <div class="notice" id="activityHint">Le festività del calendario sono escluse automaticamente dalle ore dovute, come i giorni marcati nella colonna nascosta dell’Excel. Il segno contabile + / - serve per altri casi e incide sulle ore dovute e sulle festività. “Macchinista” è invece il conteggio visibile nella tabella. Per turni oltre mezzanotte, registra la parte dopo le 00:00 nel giorno successivo.</div>
-<div class="actions"><button class="secondary" id="closeDay">Annulla</button><button id="saveDay">Salva giornata</button></div>
+<div class="actions"><button class="danger" id="resetDay" type="button">Azzera giornata</button><button class="secondary" id="closeDay">Annulla</button><button id="saveDay">Salva giornata</button></div>
 </div></dialog>
 
 <dialog class="modal" id="tripModal"><div class="modalbody"><h2>Foglio di viaggio</h2><input id="tripId" type="hidden">
@@ -137,7 +137,7 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:16px}
 </div>
 <div class="actions"><button id="sigClose" class="secondary">Chiudi</button><button id="sigSaveText">Salva testo</button></div>
 </div></dialog>
-\n<script>
+<script>
 const $=id=>document.getElementById(id);
 const months=['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
 const acts=['CASERMA','LICENZA','POLVERIERA','GUARDIA','RMD/TDS','TURNO','TURNO 2° DAY','RIPOSO','INTERVALLO','REC. FEST.','REC. ORE','CORSO','AULA','ESAME','SEGUITO','VISITA MEDICA','ATT. da ISTRUT.'];
@@ -330,6 +330,7 @@ $('pasteDay').onclick=()=>{
 };
 $('closeContext').onclick=()=>$('dayContextModal').close();
 $('editDay').onclick=openDay;$('closeDay').onclick=()=>$('dayModal').close();
+$('resetDay').onclick=()=>{if(!confirm('Vuoi cancellare tutti i dati di questa giornata? Gli altri giorni non verranno modificati.'))return;delete db.days[selected];save();$('dayModal').close();renderAll();};
 $('saveDay').onclick=()=>{const recovery=$('activity').value.trim().toUpperCase()==='REC. ORE';db.days[selected]={sign:$('sign').value,machinist:Number($('machinist').value||0),activity:$('activity').value,flat:Number($('flat').value),ticket:Number($('ticket').value),training:Number($('training').value),in1:recovery?'':$('in1').value,out1:recovery?'':$('out1').value,in2:recovery?'':$('in2').value,out2:recovery?'':$('out2').value,note:$('note').value};save();$('dayModal').close();renderAll();};
 $('prev').onclick=()=>{month=(month+11)%12;renderCalendar()};$('next').onclick=()=>{month=(month+1)%12;renderCalendar()};
 $('pdfMonth').onclick=downloadMonthlyPDF;
@@ -442,7 +443,8 @@ function cleanTimeInput(value, final=false){
 ['in1','out1','in2','out2','tripStartTime','tripEndTime'].forEach(id=>{
  const el=$(id);
  if(!el)return;
- el.addEventListener('input',()=>{const v=cleanTimeInput(el.value,false);if(v!==el.value)el.value=v;});
+ // Durante la digitazione non inserire automaticamente i due punti: consente di correggere liberamente.
+ el.addEventListener('input',()=>{const v=el.value.replace(/[^0-9:]/g,'').slice(0,5);if(v!==el.value)el.value=v;if(['in1','out1','in2','out2'].includes(id))updateComputed();});
  el.addEventListener('blur',()=>{el.value=cleanTimeInput(el.value,true);if(['in1','out1','in2','out2'].includes(id))updateComputed();if(['tripStartTime','tripEndTime'].includes(id))updateTripCalc();});
 });
 $('activity').innerHTML='<option value="">— Seleziona —</option>'+acts.map(x=>`<option>${x}</option>`).join('');
