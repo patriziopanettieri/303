@@ -23,6 +23,18 @@ jobs:
           mkdir -p buildsrc
           unzip -o *.zip -d buildsrc
 
+      - name: Trova progetto Android
+        run: |
+          GRADLEW=$(find buildsrc -type f -name gradlew -print -quit)
+          if [ -z "$GRADLEW" ]; then
+            echo "ERRORE: file gradlew non trovato"
+            find buildsrc -maxdepth 5 -type f | head -100
+            exit 1
+          fi
+          PROJECT_DIR=$(dirname "$GRADLEW")
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          chmod +x "$GRADLEW"
+
       - name: Configura Java
         uses: actions/setup-java@v5
         with:
@@ -44,17 +56,23 @@ jobs:
           yes | sdkmanager --licenses || true
           sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Prepara Gradle
-        working-directory: buildsrc
-        run: chmod +x gradlew
-
       - name: Crea APK
-        working-directory: buildsrc
-        run: ./gradlew assembleDebug
+        run: |
+          cd "$PROJECT_DIR"
+          ./gradlew assembleDebug
+
+      - name: Prepara APK
+        run: |
+          APK=$(find "$PROJECT_DIR" -type f -path '*/build/outputs/apk/debug/*.apk' -print -quit)
+          if [ -z "$APK" ]; then
+            echo "ERRORE: APK non trovato"
+            exit 1
+          fi
+          cp "$APK" app-debug.apk
 
       - name: Carica APK
         uses: actions/upload-artifact@v4
         with:
           name: ProspettoServizio2027-APK
-          path: buildsrc/app/build/outputs/apk/debug/*.apk
+          path: app-debug.apk
           if-no-files-found: error
